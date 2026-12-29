@@ -129,7 +129,7 @@ nav a{padding:5px 7px;font-size:12px}
 <dialog id="imgv"></dialog>
 <script>
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const AREAS={'نجع حمادي':['٣٠ مارس','١٥ مايو','المجتمع','ش المحطة','الشونة','الراهبات','المطحن','السوق','الساحل','التحرير','بين المحطات','المستت'],'قنا':['حي الوحدة','حي الشئون','الحميدات','المدينة الجديدة'],'دشنا':['وسط دشنا','الحجيرات'],'قوص':['وسط قوص','نجع الحجيري'],'أبو تشت':['وسط أبو تشت'],'فرشوط':['وسط فرشوط']};
+const AREAS={'نجع حمادي':['٣٠ مارس','١٥ مايو','المجتمع','ش المحطة','الشونة','الراهبات','المطحن','السوق','الساحل','التحرير','بين المحطات','المستت','السنترال','الإعدادية الجديدة','الإعدادية بنات','المتحف'],'قنا':['حي الوحدة','حي الشئون','الحميدات','المدينة الجديدة'],'دشنا':['وسط دشنا','الحجيرات'],'قوص':['وسط قوص','نجع الحجيري'],'أبو تشت':['وسط أبو تشت'],'فرشوط':['وسط فرشوط']};
 const TYPES=['شقة','فيلا','منزل','أرض','محل تجاري','مكتب','أخرى'];
 const FIN=['على المحارة','نصف تشطيب','تشطيب كامل','سوبر لوكس'];
 
@@ -310,6 +310,10 @@ function imgStep(d){const v=document.getElementById('imgv');if(!v||!_curImgs.len
   v.addEventListener('touchstart',function(e){x=e.touches[0].clientX;},{passive:true});
   v.addEventListener('touchend',function(e){if(x===null)return;const dx=e.changedTouches[0].clientX-x;if(Math.abs(dx)>40)imgStep(dx<0?1:-1);x=null;},{passive:true});})();
 const opts=(a,sel)=>a.map(x=>`<option ${x==sel?'selected':''}>${esc(x)}</option>`).join('');
+const AREA_OTHER='منطقة تانية';
+function areaOptsHTML(city){return opts((AREAS[city]||[]).concat([AREA_OTHER]))}
+function fillAreas(city){const a=document.getElementById('a');if(!a)return;a.innerHTML=areaOptsHTML(city);a.value=(AREAS[city]||[])[0]||AREA_OTHER;areaOther();}
+function areaOther(){const a=document.getElementById('a'),w=document.getElementById('g-area2');if(!a||!w)return;w.hidden=a.value!==AREA_OTHER;if(!w.hidden){const i=document.getElementById('a2');if(i&&!i.value)try{i.focus()}catch(e){}}}
 function cityList(){const a=Object.keys(AREAS).slice();pubOnly().forEach(l=>{const c=String(l.city||'').trim();if(c&&a.indexOf(c)<0)a.push(c);});return a}
 function areaList(city){const a=(AREAS[city]||[]).slice();pubOnly().forEach(l=>{if(String(l.city||'').trim()==city){const x=String(l.area||'').trim();if(x&&a.indexOf(x)<0)a.push(x);}});return a}
 function list(deal){const q=S.q;
@@ -340,7 +344,7 @@ return `<h2>اعرض عقارك</h2><div class="note">إعلانك يوصل لل
 <form class="box form" onsubmit="return sub(event)" id="f">
 <div><label for="n">الاسم</label><input id="n" required autocomplete="name"></div><div><label for="p">رقم الهاتف</label><input id="p" required inputmode="tel" autocomplete="tel" oninput="this.value=nd(this.value)"></div>
 <div><label for="dl">المعاملة</label><select id="dl" onchange="upd()"><option value="sale">بيع</option><option value="rent">إيجار</option></select></div><div><label for="tp">نوع العقار</label><select id="tp" onchange="upd()">${opts(TYPES,F.type)}</select></div>
-<div><label for="c">المدينة / المركز</label><select id="c" onchange="F.city=this.value;document.getElementById('a').innerHTML=opts(AREAS[this.value])">${opts(Object.keys(AREAS),F.city)}</select></div><div><label for="a">المنطقة / القرية</label><select id="a">${opts(AREAS[F.city]||AREAS['قنا'])}</select></div>
+<div><label for="c">المدينة / المركز</label><select id="c" onchange="F.city=this.value;fillAreas(this.value)">${opts(Object.keys(AREAS),F.city)}</select></div><div><label for="a">المنطقة / القرية</label><select id="a" onchange="areaOther()">${areaOptsHTML(F.city)}</select></div><div id="g-area2" hidden><label for="a2">اسم المنطقة (اكتبها)</label><input id="a2" placeholder="اكتب اسم المنطقة"></div>
 <div><label for="s">المساحة (م²)</label><input id="s" type="number" inputmode="numeric" min="1" required></div>
 <div id="g-house" style="display:contents"><div><label for="r">عدد الغرف</label><input id="r" type="number" min="0"></div><div><label for="b">عدد الحمامات</label><input id="b" type="number" min="0"></div></div>
 <div id="g-floor" style="display:contents"><div><label for="fl">الدور</label><input id="fl" type="number" min="0" max="20" inputmode="numeric" oninput="var v=this.value.replace(/[^0-9]/g,'');if(v!==''&&+v>20)v=v.slice(0,-1);this.value=v"></div></div>
@@ -358,8 +362,10 @@ const g=i=>{const x=document.getElementById(i);return x&&!x.closest('[hidden]')?
 if(!/^[0-9+\s]{8,15}$/.test(g('p'))){toast('رقم الهاتف غير صحيح');return false}
 if(hasPh(g('d'))){toast('من فضلك لا تكتب رقم هاتف في الوصف');return false}
 const dl=document.getElementById('dl');
+const areaSel=g('a'),areaVal=(areaSel===AREA_OTHER)?g('a2'):areaSel;
+if(areaSel===AREA_OTHER&&!areaVal){toast('اكتب اسم المنطقة');return false}
 const payload={token:CFG.token,ref:'r'+Date.now()+Math.random().toString(36).slice(2,7),
- name:g('n'),phone:g('p'),deal:(dl?dl.value:F.deal),type:g('tp'),city:g('c'),area:g('a'),
+ name:g('n'),phone:g('p'),deal:(dl?dl.value:F.deal),type:g('tp'),city:g('c'),area:areaVal,
  size:g('s'),rooms:g('r'),baths:g('b'),floor:g('fl'),fin:g('fi'),furn:g('fu'),
  price:g('pr'),address:g('ad'),desc:g('d'),photos:[]};
 const waNow=waSubmit();          /* نص الرسالة البديل، بنجهّزه والفورم لسه موجود */
